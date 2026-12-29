@@ -1,14 +1,356 @@
 <!DOCTYPE html>
-<html lang="en">
+<!-- Free, non-commercial, open source (GPL-3.0). Built with CheerpJ. Phone apps run on freej2me-web by zb3. -->
+<html lang="he" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="refresh" content="0; url=web/">
-    <title>freej2me-web</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מריץ JAR בדפדפן</title>
+<meta name="description" content="בוחרים קובץ JAR והוא רץ ישירות בדפדפן, בלי להתקין Java. מתאים לתוכנות מחשב וליישומי טלפון.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='7' y='2' width='18' height='6' rx='2' fill='%23c8322b'/%3E%3Cpath d='M8 9h16c3 2 4 4 4 7v10a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V16c0-3 1-5 4-7z' fill='%2388c4bd'/%3E%3Crect x='4' y='16' width='24' height='9' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Karantina:wght@700&family=Rubik:wght@400;700&display=swap">
+<style>
+:root{--air:#cfe6e2;--glass:#88c4bd;--ink:#12363b;--soft:#3d5f63;--label:#fff;--lid:#c8322b;--lid-dark:#9f231d}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--air);color:var(--ink);font:400 18px/1.55 Assistant,Arial,sans-serif}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+a{color:inherit}
+
+.home{min-height:100%;max-width:1060px;margin:auto;padding:40px 28px 110px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:32px 64px;align-items:center}
+h1{font:700 clamp(58px,8.5vw,104px)/.86 Karantina,Assistant,Arial,sans-serif;margin:0 0 20px}
+.lead{font-size:21px;line-height:1.5;margin:0 0 26px;max-width:32em}
+.btn{min-height:52px;padding:10px 28px;border:0;border-radius:8px;background:var(--lid);color:#fff;font-weight:700;font-size:19px}
+.btn:hover{background:var(--lid-dark)}
+.btn:disabled{opacity:.6;cursor:default}
+
+.jar{display:block;width:100%;border:0;background:none;padding:0;position:relative}
+.jar svg{display:block;width:100%;height:auto;overflow:visible}
+.lid{transition:transform .35s cubic-bezier(.3,1.4,.5,1);transform-origin:300px 70px}
+.jar:hover .lid{transform:translateY(-8px)}
+.over .lid,.reading .lid{transform:translate(14px,-34px) rotate(14deg)}
+.tag{position:absolute;inset:47% 6% 17%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.1}
+.tag b{font:700 clamp(30px,5vw,46px)/1.25 Karantina,Assistant,Arial,sans-serif;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag span{font-size:17px;color:var(--soft);margin-top:4px}
+
+.panel{position:relative;background:var(--label);border-radius:8px;padding:24px 26px 26px;max-width:540px}
+.panel h2{font-size:22px;line-height:1.3;margin:0 0 6px;padding-inline-end:44px;overflow-wrap:anywhere}
+.panel p{margin:0 0 16px}
+.x{flex:none;width:44px;height:44px;border:0;border-radius:8px;background:transparent;display:grid;place-items:center}
+.x:hover{background:rgba(18,54,59,.12)}
+.x svg{width:20px;height:20px;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+.panel>.x{position:absolute;top:14px;inset-inline-end:14px}
+.field{display:grid;grid-template-columns:130px minmax(0,1fr);gap:12px;align-items:center;margin-bottom:12px}
+.field select,.field input{width:100%;height:46px;border:1.5px solid var(--glass);border-radius:6px;background:#fff;padding:0 12px}
+.keys{margin:0 0 18px;display:grid;grid-template-columns:auto 1fr;gap:4px 16px}
+.keys dt{font-weight:700}.keys dd{margin:0}
+.warn{border-inline-start:4px solid var(--lid);padding-inline-start:12px}
+.notes{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 64px;border-top:2px solid var(--glass);padding-top:26px;font-size:17px}
+.notes h2{font-size:19px;margin:0 0 4px}.notes p{margin:0;color:var(--soft)}
+.credits{grid-column:1/-1;font-size:15px;color:var(--soft);margin:0}
+
+.run{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--air)}
+.bar{flex:none;display:flex;align-items:center;gap:10px;background:var(--ink);color:#fff;padding:6px 14px;min-height:56px}
+.bar strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:36vw}
+.bar #state{flex:1;min-width:0;opacity:.85;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .x:hover,.bar .ghost:hover{background:rgba(255,255,255,.16)}
+.bar :focus-visible{outline-color:#fff;outline-offset:-3px}
+.ghost{height:44px;border:0;border-radius:8px;background:transparent;padding:0 14px;font-weight:600;white-space:nowrap}
+#display{flex:1;min-height:0;position:relative;direction:ltr;overflow:hidden}
+.out{flex:none;height:min(34vh,300px);display:flex;flex-direction:column;background:#fff;border-top:3px solid var(--ink)}
+.out header{display:flex;align-items:center;justify-content:space-between;padding:0 16px 0 14px;font-weight:700}
+#console{flex:1;margin:0;overflow:auto;padding:0 16px 14px;direction:ltr;text-align:left;font:14px/1.5 Consolas,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+
+.cb{position:fixed;left:18px;bottom:18px;z-index:5;display:flex;align-items:center;height:56px;border-radius:28px;background:#fff;border:1px solid #d5dde2;box-shadow:0 5px 18px rgba(18,54,59,.2);text-decoration:none;color:#fff;font-family:Rubik,Arial,sans-serif;overflow:hidden;transition:background .25s}
+.cb i{flex:none;width:54px;height:54px;border-radius:50%;background:#fff;display:grid;place-items:center}
+.cb img{width:36px;height:auto}
+.cb span{max-width:0;opacity:0;white-space:nowrap;text-align:right;line-height:1.3;transition:max-width .35s,opacity .25s,padding .35s}
+.cb b{display:block;font-size:15px}.cb b em{font-style:normal;color:#5b9dff}
+.cb small{font-size:12.5px;color:#c3ccd3}
+.cb:hover,.cb:focus-visible{background:#111a22}
+.cb:hover span,.cb:focus-visible span{max-width:240px;opacity:1;padding:0 12px 0 20px}
+
+@media(max-width:800px){
+ .home{grid-template-columns:minmax(0,1fr);padding:28px 20px 100px;gap:28px}
+ .jar{max-width:300px;margin:auto}
+ .notes{grid-template-columns:minmax(0,1fr)}
+ .field{grid-template-columns:minmax(0,1fr);gap:4px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
 </head>
 <body>
-    <script>
-        location.href = 'web/';
-    </script>
+<main class="home" id="home">
+  <section>
+    <div id="intro">
+      <h1>פותחים JAR בלי להתקין Java</h1>
+      <p class="lead">בוחרים קובץ מהמחשב או מהטלפון, והתוכנה נפתחת כאן בדפדפן. הקובץ נשאר אצלכם ולא נשלח לשום שרת.</p>
+      <button class="btn" id="pick" type="button">בחירת קובץ JAR</button>
+    </div>
+    <div class="panel" id="panel" role="region" aria-live="polite" hidden>
+      <button class="x" type="button" id="closePanel" aria-label="סגירה"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3l14 14M17 3L3 17"/></svg></button>
+      <h2 id="pTitle"></h2>
+      <p id="pText"></p>
+      <p class="warn" id="pWarn" hidden></p>
+      <dl class="keys" id="keys" hidden>
+        <dt>חצים ו‑Enter</dt><dd>תנועה ואישור</dd>
+        <dt>F1 ו‑F2</dt><dd>המקש השמאלי והימני שמתחת למסך</dd>
+        <dt>0 עד 9</dt><dd>מקשי הספרות</dd>
+        <dt>E ו‑R</dt><dd>כוכבית וסולמית</dd>
+        <dt>Esc</dt><dd>תפריט ההגדרות והיציאה</dd>
+      </dl>
+      <div id="opts" hidden>
+        <div class="field" id="mainRow" hidden><label for="mainClass">מה להפעיל</label><select id="mainClass" dir="ltr"></select></div>
+        <div class="field"><label for="ver">גרסת Java</label><select id="ver"><option value="8">Java 8</option><option value="11">Java 11</option><option value="17">Java 17</option><option value="21">Java 21</option><option value="25">Java 25</option></select></div>
+        <div class="field"><label for="args">פרמטרים</label><input id="args" dir="ltr" autocomplete="off" aria-describedby="argsHelp"></div>
+        <p id="argsHelp">את הפרמטרים אפשר להשאיר ריקים, אלא אם התוכנה דורשת אותם.</p>
+      </div>
+      <button class="btn" id="go" type="button">הפעלה</button>
+    </div>
+  </section>
+
+  <button class="jar" id="jar" type="button" aria-label="בחירת קובץ JAR או גרירה לכאן">
+    <svg viewBox="0 0 400 440" aria-hidden="true">
+      <path d="M78 92h244c36 26 54 54 54 96v196c0 26-18 44-44 44H68c-26 0-44-18-44-44V188c0-42 18-70 54-96z" fill="#88c4bd"/>
+      <path d="M92 108h216c30 22 46 46 46 82v190c0 16-10 26-26 26H72c-16 0-26-10-26-26V190c0-36 16-60 46-82z" fill="#b5dcd6"/>
+      <path d="M72 178c4-22 14-36 30-48" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
+      <rect x="24" y="206" width="352" height="160" fill="#fff"/>
+      <path d="M24 218h352M24 354h352" stroke="#c8322b" stroke-width="4"/>
+      <g class="lid"><rect x="66" y="28" width="268" height="62" rx="9" fill="#c8322b"/><path d="M66 72h268v9a9 9 0 0 1-9 9H75a9 9 0 0 1-9-9z" fill="#9f231d"/><path d="M98 40v24M132 40v24M166 40v24M200 40v24M234 40v24M268 40v24M302 40v24" stroke="#9f231d" stroke-width="5" stroke-linecap="round"/></g>
+    </svg>
+    <span class="tag"><b id="tagName">גררו לכאן קובץ</b><span id="tagSub">או לחצו לבחירה</span></span>
+  </button>
+  <input type="file" id="file" accept=".jar,application/java-archive" hidden>
+
+  <div class="notes">
+    <div><h2>מה עובד</h2><p>תוכנות מחשב עם חלונות או עם פלט טקסט, ויישומים לטלפונים עם מקשים. הסוג מזוהה לבד.</p></div>
+    <div><h2>מה לא יעבוד</h2><p>תוכנות שבנויות על JavaFX או SWT, תוכנות שנשענות על קובצי Windows כמו DLL, וחלק מהתוכנות שמתחברות לרשת.</p></div>
+  </div>
+  <p class="credits"><a href="https://cheerpj.com/" target="_blank" rel="noopener">Built with CheerpJ</a>. יישומי הטלפון רצים על <a href="https://github.com/zb3/freej2me-web" target="_blank" rel="noopener">freej2me-web</a>, בקוד פתוח. <a href="web/">יישומי טלפון שמורים והגדרות מתקדמות (באנגלית)</a></p>
+</main>
+
+<div class="run" id="run" hidden>
+  <div class="bar">
+    <strong id="rName" dir="auto"></strong><span id="state" role="status"></span>
+    <button class="ghost" type="button" id="toggleOut" aria-expanded="false">פלט טקסט</button>
+    <button class="x" type="button" id="stop" aria-label="סגירת התוכנה וחזרה"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3l14 14M17 3L3 17"/></svg></button>
+  </div>
+  <div id="display"></div>
+  <div class="out" id="out" hidden>
+    <header>פלט טקסט<button class="x" type="button" id="closeOut" aria-label="סגירת הפלט"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3l14 14M17 3L3 17"/></svg></button></header>
+    <pre id="console"></pre>
+  </div>
+</div>
+
+<a class="cb" id="cb" href="https://cb-site.com/" target="_blank" rel="nofollow noopener" aria-label="האתר נבנה על ידי CB. רוצים אתר כזה?"><i><img src="https://cb-site.com/assets/cb-logo-color.png" alt=""></i><span><b>האתר נבנה ע״י <em>CB</em></b><small>רוצים אתר כזה? לחצו כאן ←</small></span></a>
+
+<script>
+const LOADER = 'https://cjrtnc.leaningtech.com/5.1/loader.js';
+const $ = id => document.getElementById(id);
+let app = null;
+
+/* ---------- ZIP reading ---------- */
+async function openZip(buf) {
+  const v = new DataView(buf), u = new Uint8Array(buf), dec = new TextDecoder();
+  let e = buf.byteLength - 22;
+  const stop = Math.max(0, e - 65535);
+  while (e >= stop && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < stop || e < 0) throw new Error('zip');
+  const n = v.getUint16(e + 10, true), map = new Map();
+  let p = v.getUint32(e + 16, true);
+  for (let i = 0; i < n && p + 46 <= buf.byteLength && v.getUint32(p, true) === 0x02014b50; i++) {
+    const nl = v.getUint16(p + 28, true);
+    const name = dec.decode(u.subarray(p + 46, p + 46 + nl));
+    map.set(name, { method: v.getUint16(p + 10, true), size: v.getUint32(p + 20, true), at: v.getUint32(p + 42, true) });
+    p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+  }
+  if (!map.size) throw new Error('zip');
+  return {
+    names: [...map.keys()],
+    async read(name) {
+      const f = map.get(name);
+      if (!f) return null;
+      const s = f.at + 30 + v.getUint16(f.at + 26, true) + v.getUint16(f.at + 28, true);
+      const raw = u.subarray(s, s + f.size);
+      if (f.method === 0) return raw;
+      const st = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      return new Uint8Array(await new Response(st).arrayBuffer());
+    }
+  };
+}
+
+function parseManifest(text) {
+  const o = {};
+  for (const l of text.replace(/\r\n?/g, '\n').replace(/\n /g, '').split('\n')) {
+    const i = l.indexOf(':');
+    if (i > 0) o[l.slice(0, i).trim().toLowerCase()] = l.slice(i + 1).trim();
+  }
+  return o;
+}
+
+async function inspect(buf) {
+  const zip = await openZip(buf);
+  const mfName = zip.names.find(n => n.toUpperCase() === 'META-INF/MANIFEST.MF');
+  const mf = mfName ? parseManifest(new TextDecoder().decode(await zip.read(mfName))) : {};
+  const classes = zip.names.filter(n => n.endsWith('.class') && !n.startsWith('META-INF/') && !n.endsWith('module-info.class'));
+  const main = mf['main-class'] || '';
+  const mainFile = main.replace(/\./g, '/') + '.class';
+  const list = classes.slice(0, 600);
+  if (main && classes.includes(mainFile) && !list.includes(mainFile)) list.push(mainFile);
+  const latin = new TextDecoder('latin1');
+  let major = 0, midlet = false, fx = false, swt = false;
+  const mains = [];
+  for (const n of list) {
+    let b;
+    try { b = await zip.read(n); } catch { continue; }
+    if (!b || b.length < 8) continue;
+    major = Math.max(major, b[6] << 8 | b[7]);
+    const s = latin.decode(b);
+    if (s.includes('javax/microedition/midlet/MIDlet')) midlet = true;
+    if (s.includes('javafx/application/Application')) fx = true;
+    if (s.includes('org/eclipse/swt/widgets/')) swt = true;
+    // UTF8 constant "main" (length 4) next to the String[] descriptor
+    if (s.includes('\x01\x00\x04main') && s.includes('([Ljava/lang/String;)V')) mains.push(n.slice(0, -6).replace(/\//g, '.'));
+  }
+  const phone = !main && (!!mf['midlet-1'] || !!mf['midlet-name'] || midlet);
+  return { mf, main, mains, major, phone, fx, swt, native: zip.names.some(n => /\.(dll|so|dylib|jnilib)$/i.test(n)), title: mf['midlet-name'] || mf['implementation-title'] || '' };
+}
+
+const verFor = m => m <= 52 ? 8 : m <= 55 ? 11 : m <= 61 ? 17 : m <= 65 ? 21 : 25;
+
+/* ---------- screens ---------- */
+function reset() {
+  app = null;
+  $('file').value = '';
+  $('panel').hidden = true; $('intro').hidden = false;
+  $('tagName').textContent = 'גררו לכאן קובץ'; $('tagSub').textContent = 'או לחצו לבחירה';
+  $('jar').classList.remove('reading', 'over');
+}
+function panel(title, text, o = {}) {
+  $('intro').hidden = true; $('panel').hidden = false;
+  $('pTitle').textContent = title; $('pText').textContent = text;
+  $('pWarn').hidden = !o.warn; $('pWarn').textContent = o.warn || '';
+  $('opts').hidden = !o.opts; $('keys').hidden = !o.keys || matchMedia('(pointer:coarse)').matches;
+  $('go').disabled = false;
+  $('go').textContent = o.go || 'הפעלה';
+}
+function fail(title, text) { app = null; $('jar').classList.remove('reading'); panel(title, text, { go: 'בחירת קובץ אחר' }); }
+
+async function take(file) {
+  if (!file) return;
+  $('jar').classList.remove('over'); $('jar').classList.add('reading');
+  $('tagName').textContent = file.name; $('tagSub').textContent = 'קורא את הקובץ';
+  let buf, info;
+  try { buf = await file.arrayBuffer(); info = await inspect(buf); }
+  catch (e) {
+    console.error(e);
+    $('tagSub').textContent = 'הקובץ לא נפתח';
+    return fail('הקובץ הזה לא נקרא כקובץ JAR', 'ייתכן שההורדה נקטעה או שזה סוג קובץ אחר. נסו להוריד אותו שוב, או בחרו קובץ אחר.');
+  }
+  $('jar').classList.remove('reading');
+  app = { name: file.name, buf, info };
+  if (info.phone) {
+    $('tagSub').textContent = 'יישום טלפון';
+    return panel(info.title || file.name, 'זה יישום לטלפון עם מקשים. הוא ייפתח במסך טלפון.', { keys: true });
+  }
+  if (!info.main && !info.mains.length) {
+    $('tagSub').textContent = 'אין מה להפעיל';
+    return fail('אין בקובץ הזה תוכנה להפעלה', 'זו כנראה ספריית קוד או תוסף שתוכנה אחרת משתמשת בהם, ולכן אי אפשר להפעיל אותו לבד.');
+  }
+  if (info.major > 69) {
+    $('tagSub').textContent = 'גרסה חדשה מדי';
+    return fail('התוכנה דורשת גרסת Java חדשה יותר', 'היא נבנתה ל‑Java ' + (info.major - 44) + ', וכאן אפשר להריץ עד Java 25.');
+  }
+  $('tagSub').textContent = 'תוכנת מחשב';
+  const sel = $('mainClass'); sel.textContent = '';
+  if (!info.main) for (const c of info.mains) sel.add(new Option(c, c));
+  $('mainRow').hidden = !!info.main || info.mains.length < 2;
+  $('ver').value = String(verFor(info.major));
+  const warn = info.fx ? 'התוכנה בנויה על JavaFX, שעדיין לא נתמך כאן. סביר שהיא לא תיפתח.'
+    : info.swt ? 'התוכנה בנויה על SWT, שלא נתמך כאן. סביר שהיא לא תיפתח.'
+    : info.native ? 'בקובץ יש רכיבים שמיועדים ל‑Windows או למערכת אחרת. ייתכן שחלק מהפעולות לא יעבדו.' : '';
+  panel(info.title || file.name, 'זו תוכנת מחשב. גרסת Java שמתאימה לה כבר נבחרה.', { opts: true, warn });
+}
+
+/* ---------- running ---------- */
+function splitArgs(s) { return (s.match(/"[^"]*"|\S+/g) || []).map(a => a.replace(/^"(.*)"$/, '$1')); }
+function loadScript(src) {
+  return new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = ok; s.onerror = () => no(new Error('loader'));
+    document.head.append(s);
+  });
+}
+function handoff(name, buf) {
+  return new Promise((ok, no) => {
+    const r = indexedDB.open('jar-runner', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('handoff');
+    r.onerror = () => no(r.error);
+    r.onsuccess = () => {
+      const t = r.result.transaction('handoff', 'readwrite');
+      t.objectStore('handoff').put({ name, buf }, 'file');
+      t.oncomplete = () => { r.result.close(); ok(); };
+      t.onerror = t.onabort = () => no(t.error);
+    };
+  });
+}
+function showOut(on) { $('out').hidden = !on; $('toggleOut').setAttribute('aria-expanded', on); }
+
+async function start() {
+  if (!app) { reset(); return $('file').click(); }
+  $('go').disabled = true;
+  if (app.info.phone) {
+    try { await handoff(app.name, app.buf); }
+    catch (e) { console.error(e); return fail('אין אפשרות לשמור את היישום בדפדפן', 'יישומי טלפון נשמרים באחסון של הדפדפן. פנו מקום או צאו מגלישה פרטית, ונסו שוב.'); }
+    location.href = 'web/?auto=1';
+    return;
+  }
+  const { info } = app, args = splitArgs($('args').value), version = +$('ver').value;
+  const cls = info.main ? '' : $('mainClass').value;
+  $('home').hidden = $('cb').hidden = true; $('run').hidden = false;
+  $('rName').textContent = info.title || app.name;
+  $('state').textContent = 'טוען את Java. בפעם הראשונה זה יכול לקחת כדקה.';
+  try { await loadScript(LOADER); }
+  catch {
+    $('run').hidden = true; $('home').hidden = $('cb').hidden = false;
+    return fail('מנוע Java לא נטען', 'בדקו את החיבור לאינטרנט. אם אתם גולשים עם סינון, צריך לאשר בו את הכתובת cjrtnc.leaningtech.com.');
+  }
+  let opened = false;
+  new MutationObserver(() => {
+    const c = $('console'); c.scrollTop = c.scrollHeight;
+    if (!opened && c.textContent.trim()) { opened = true; showOut(true); }
+  }).observe($('console'), { childList: true, subtree: true, characterData: true });
+  try {
+    await cheerpjInit({ version, status: 'splash', clipboardMode: 'system' });
+    cheerpOSAddStringFile('/str/app.jar', new Uint8Array(app.buf));
+    cheerpjCreateDisplay(-1, -1, $('display'));
+    $('state').textContent = 'התוכנה פועלת';
+    const code = cls ? await cheerpjRunMain(cls, '/str/app.jar', ...args) : await cheerpjRunJar('/str/app.jar', ...args);
+    if (code) { $('state').textContent = 'התוכנה נעצרה בגלל שגיאה (קוד ' + code + '). הפרטים בפלט הטקסט.'; showOut(true); }
+    else $('state').textContent = 'התוכנה סיימה לפעול';
+  } catch (e) {
+    console.error(e);
+    $('state').textContent = 'התוכנה לא הצליחה לפעול. הפרטים בפלט הטקסט.';
+    $('console').append('\n' + (e && e.message || e)); showOut(true);
+  }
+}
+
+$('pick').onclick = $('jar').onclick = () => $('file').click();
+$('file').onchange = e => take(e.target.files[0]);
+$('closePanel').onclick = reset;
+$('go').onclick = start;
+$('toggleOut').onclick = () => showOut($('out').hidden);
+$('closeOut').onclick = () => showOut(false);
+$('stop').onclick = () => location.reload();   // a Java machine can only be started once per page load
+let depth = 0;
+addEventListener('dragenter', e => { e.preventDefault(); depth++; if ($('run').hidden) $('jar').classList.add('over'); });
+addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; $('jar').classList.remove('over'); } });
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => { e.preventDefault(); depth = 0; if ($('run').hidden) take(e.dataTransfer.files[0]); });
+</script>
 </body>
 </html>
