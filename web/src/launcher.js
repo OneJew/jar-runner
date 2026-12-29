@@ -13,7 +13,7 @@ let state = {
 let defaultSettings = {};
 
 async function main() {
-    document.getElementById("loading").textContent = "Loading CheerpJ...";
+    document.getElementById("loading").textContent = "טוען את Java...";
     await cheerpjInit({
         enableDebug: false
     });
@@ -29,10 +29,13 @@ async function main() {
     const Config = await lib.org.recompile.freej2me.Config;
     await javaToKv(Config.DEFAULT_SETTINGS, defaultSettings);
 
-    await reloadUI();
-
-    document.getElementById("loading").style.display = "none";
-    document.getElementById("main").style.display = "";
+    const handoff = await takeHandoff();
+    if (handoff) {
+        await autoInstall(handoff);
+    } else {
+        await reloadUI();
+        showMain();
+    }
 
     document.getElementById("clear-current").onclick = setupAddMode;
 
@@ -42,6 +45,53 @@ async function main() {
 
     document.getElementById("import-data-file").onchange = doImportData;
     document.getElementById("export-data-btn").onclick = doExportData;
+}
+
+function showMain() {
+    document.getElementById("loading").style.display = "none";
+    document.getElementById("main").style.display = "";
+}
+
+// --- JAR runner: receive the file chosen on the front page and start it right away ---
+function takeHandoff() {
+    if (!new URLSearchParams(location.search).get("auto")) return null;
+    history.replaceState(null, "", location.pathname);
+    return new Promise((resolve) => {
+        const req = indexedDB.open("jar-runner", 1);
+        req.onupgradeneeded = () => req.result.createObjectStore("handoff");
+        req.onerror = () => resolve(null);
+        req.onsuccess = () => {
+            const tx = req.result.transaction("handoff", "readwrite");
+            const store = tx.objectStore("handoff");
+            const get = store.get("file");
+            get.onsuccess = () => store.delete("file");
+            tx.oncomplete = () => { req.result.close(); resolve(get.result || null); };
+            tx.onerror = tx.onabort = () => resolve(null);
+        };
+    });
+}
+
+async function autoInstall({ name, buf }) {
+    const loading = document.getElementById("loading");
+    loading.dir = "rtl";
+    loading.textContent = "מכין את היישום...";
+    state.autoRun = true;
+    setupAddMode();
+    try {
+        await processGameFile(buf, name);
+    } catch (e) {
+        console.error(e);
+        state.autoRun = false;
+        loading.innerHTML = '<p style="font-size:20px;text-align:center">היישום לא נפתח. ייתכן שהקובץ פגום.<br><a href="../">חזרה לבחירת קובץ</a></p>';
+        return;
+    }
+    if (document.getElementById("file-input-jad-step").style.display !== "none") {
+        // the app needs a JAD descriptor: let the user add it, or go on without it
+        document.querySelector("#warning-message span:last-child").textContent = "ליישום הזה חסר קובץ JAD. אם יש לכם אותו, בחרו אותו כאן.";
+        document.getElementById("continue-without-jad").textContent = "להמשיך בלי קובץ JAD (ייתכן שלא יעבוד)";
+        document.getElementById("file-input-step").style.display = "none";
+        showMain();
+    }
 }
 
 async function maybeReadCheerpJFileText(path) {
@@ -281,7 +331,7 @@ async function processGameFile(fileBuffer, fileName) {
             continueWithoutJAD(loader, fileName);
         };
     } else {
-        setupNewGameManage(loader);
+        await setupNewGameManage(loader);
     }
 }
 
@@ -315,6 +365,15 @@ async function setupNewGameManage(loader) {
     await javaToKv(loader.properties, state.currentGame.appProperties);
 
     setupAddManageGame(state.currentGame, true);
+
+    if (state.autoRun) {
+        state.autoRun = false;
+        const appId = state.currentGame.appId;
+        await doAddSaveGame();
+        await new Promise((r) => setTimeout(r, 500)); // let browser storage settle
+        const mobile = matchMedia("(pointer: coarse)").matches ? "&mobile=1" : "";
+        location.replace("run?app=" + encodeURIComponent(appId) + mobile);
+    }
 }
 
 async function setupAddManageGame(app, isAdding) {
@@ -464,7 +523,7 @@ async function doAddSaveGame() {
         );
     }
 
-    reloadUI();
+    await reloadUI();
 }
 
 function readUI(targetGameObj) {
