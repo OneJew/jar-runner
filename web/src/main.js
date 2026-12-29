@@ -235,7 +235,7 @@ async function ensureAppInstalled(lib, appId) {
 }
 
 async function init() {
-    document.getElementById("loading").textContent = "Loading CheerpJ...";
+    document.getElementById("loading").textContent = "טוען את Java...";
 
     display = document.getElementById('display');
     screenCtx = display.getContext('2d');
@@ -305,7 +305,7 @@ async function init() {
                 location.reload();
             },
             async Java_pl_zb3_freej2me_bridge_shell_Shell_exit(lib) {
-                location.href = './';
+                location.href = '../';
             },
             async Java_pl_zb3_freej2me_bridge_shell_Shell_sthop(lib) {
                 debugger;
@@ -320,7 +320,7 @@ async function init() {
         }
     });
 
-    document.getElementById("loading").textContent = "Loading...";
+    document.getElementById("loading").textContent = "פותח את היישום...";
 
     const lib = await cheerpjRunLibrary(cheerpjWebRoot+"/freej2me-web.jar");
 
@@ -339,7 +339,7 @@ async function init() {
 
     FreeJ2ME.main(args).catch(e => {
         e.printStackTrace();
-        document.getElementById('loading').textContent = 'Crash :(';
+        document.getElementById('loading').textContent = 'היישום נעצר בגלל שגיאה';
     });
 
 
