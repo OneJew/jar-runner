@@ -242,6 +242,8 @@ async function init() {
 
     setListeners();
 
+    document.body.insertAdjacentHTML('beforeend', '<a href="../" aria-label="סגירת היישום וחזרה" style="position:fixed;top:10px;left:10px;z-index:9;width:44px;height:44px;border-radius:8px;background:#12363b;color:#fff;font:30px/44px Arial,sans-serif;text-align:center;text-decoration:none">×</a>');
+
     window.libmidi = new LibMidi(createUnlockingAudioContext());
     await window.libmidi.init();
     window.libmidi.midiPlayer.addEventListener('end-of-media', e => {
