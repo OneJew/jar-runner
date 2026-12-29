@@ -89,7 +89,14 @@ async function autoInstall({ name, buf }) {
         // the app needs a JAD descriptor: let the user add it, or go on without it
         document.querySelector("#warning-message span:last-child").textContent = "ליישום הזה חסר קובץ JAD. אם יש לכם אותו, בחרו אותו כאן.";
         document.getElementById("continue-without-jad").textContent = "להמשיך בלי קובץ JAD (ייתכן שלא יעבוד)";
-        document.getElementById("file-input-step").style.display = "none";
+        document.querySelector('label[for="upload-descriptor-file-input"]').textContent = "קובץ JAD";
+        for (const s of ["main > .header", "main > h2", "#game-list", ".add-edit-header", "#file-input-step", ".keyboard-controls"]) {
+            document.querySelector(s).style.display = "none";
+        }
+        const main = document.getElementById("main");
+        main.dir = "rtl";
+        main.style.cssText += "font:18px/1.5 Arial,sans-serif;padding:40px 16px;box-sizing:border-box";
+        main.insertAdjacentHTML("afterbegin", '<a href="../" aria-label="סגירה וחזרה" style="float:left;width:44px;height:44px;font-size:30px;line-height:44px;text-align:center;text-decoration:none;color:#222">×</a>');
         showMain();
     }
 }
